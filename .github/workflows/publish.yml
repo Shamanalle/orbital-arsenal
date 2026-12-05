@@ -1,0 +1,196 @@
+name: Publish to Modrinth, CurseForge & Hangar
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g. 1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build & Publish Distribution Packages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version & notes
+        id: meta
+        run: |
+          RAW="${{ inputs.version || github.event.release.tag_name }}"
+          VERSION="${RAW#v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          python3 -c '
+          import pathlib, re, sys
+          ver = sys.argv[1]
+          text = pathlib.Path("CHANGELOG.md").read_text("utf-8")
+          m = re.search(rf"^## \[{re.escape(ver)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.M | re.S)
+          notes = m.group(1).strip() if m else f"OrbitalArsenal {ver}"
+          pathlib.Path("release-notes.md").write_text(notes + "\n", encoding="utf-8")
+          ' "${VERSION}"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build plugin JAR
+        run: ./gradlew clean :common:test :bukkit:shadowJar --no-daemon
+
+      - name: Set up Python 3.12 & FFmpeg
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build & verify resource pack
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --upgrade pip pillow numpy
+          python3 resourcepack/build_pack.py --version "${{ steps.meta.outputs.version }}" --check
+
+      - name: Publish to Modrinth
+        if: env.MODRINTH_TOKEN != ''
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 -m pip install --quiet requests
+          python3 -c '
+          import glob, json, os, pathlib, requests
+          cfg = json.loads(pathlib.Path(".github/publish.json").read_text("utf-8"))
+          mr = cfg["modrinth"]
+          ver = os.environ["RELEASE_VERSION"]
+          notes = pathlib.Path("release-notes.md").read_text("utf-8")
+          jar = sorted(glob.glob(cfg["artifacts"]["plugin"]))[0]
+          project_id = os.environ.get("MODRINTH_PROJECT_ID") or mr["project_slug"]
+          payload = {
+              "name": f"OrbitalArsenal {ver}",
+              "version_number": ver,
+              "changelog": notes,
+              "dependencies": [],
+              "game_versions": cfg["minecraft_versions"],
+              "version_type": mr["channel"],
+              "loaders": mr["loaders"],
+              "featured": True,
+              "project_id": project_id,
+              "file_parts": ["plugin_jar"],
+              "primary_file": "plugin_jar",
+          }
+          with open(jar, "rb") as fh:
+              resp = requests.post(
+                  "https://api.modrinth.com/v2/version",
+                  headers={"Authorization": os.environ["MODRINTH_TOKEN"]},
+                  data={"data": json.dumps(payload)},
+                  files={"plugin_jar": (os.path.basename(jar), fh, "application/java-archive")},
+                  timeout=120,
+              )
+          resp.raise_for_status()
+          print("Published to Modrinth:", resp.json().get("id"))
+          '
+
+      - name: Publish to CurseForge Bukkit Plugins
+        if: env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_PROJECT_ID != ''
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 -m pip install --quiet requests
+          python3 -c '
+          import glob, json, os, pathlib, requests
+          cfg = json.loads(pathlib.Path(".github/publish.json").read_text("utf-8"))
+          cf = cfg["curseforge_plugin"]
+          ver = os.environ["RELEASE_VERSION"]
+          notes = pathlib.Path("release-notes.md").read_text("utf-8")
+          jar = sorted(glob.glob(cfg["artifacts"]["plugin"]))[0]
+          headers = {"X-Api-Token": os.environ["CURSEFORGE_TOKEN"]}
+          versions = requests.get("https://minecraft.curseforge.com/api/game/versions", headers=headers, timeout=60).json()
+          wanted = set(cf["game_versions"]) | set(cf["loaders"])
+          game_version_ids = [v["id"] for v in versions if v.get("name") in wanted]
+          metadata = {
+              "changelog": notes,
+              "changelogType": "markdown",
+              "displayName": f"OrbitalArsenal {ver}",
+              "gameVersions": game_version_ids,
+              "releaseType": cf["release_type"],
+              "relations": {
+                  "projects": [{"slug": slug, "type": "optionalDependency"} for slug in cf["optional_relations"]]
+              },
+          }
+          project_id = os.environ["CURSEFORGE_PROJECT_ID"]
+          url = f"https://minecraft.curseforge.com/api/projects/{project_id}/upload-file"
+          with open(jar, "rb") as fh:
+              resp = requests.post(
+                  url,
+                  headers=headers,
+                  data={"metadata": json.dumps(metadata)},
+                  files={"file": (os.path.basename(jar), fh, "application/java-archive")},
+                  timeout=120,
+              )
+          resp.raise_for_status()
+          print("Published to CurseForge:", resp.json().get("id"))
+          '
+
+      - name: Publish to Hangar
+        if: env.HANGAR_API_TOKEN != ''
+        env:
+          HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python3 -m pip install --quiet requests
+          python3 -c '
+          import glob, json, os, pathlib, requests
+          cfg = json.loads(pathlib.Path(".github/publish.json").read_text("utf-8"))
+          hg = cfg["hangar"]
+          ver = os.environ["RELEASE_VERSION"]
+          notes = pathlib.Path("release-notes.md").read_text("utf-8")
+          jar = sorted(glob.glob(cfg["artifacts"]["plugin"]))[0]
+          auth = requests.post(
+              "https://hangar.papermc.io/api/v1/authenticate",
+              params={"apiKey": os.environ["HANGAR_API_TOKEN"]},
+              timeout=60,
+          )
+          auth.raise_for_status()
+          jwt = auth.json()["token"]
+          upload_meta = {
+              "version": ver,
+              "platformDependencies": {hg["platform"]: hg["platform_versions"]},
+              "pluginDependencies": {
+                  hg["platform"]: [
+                      {"name": dep, "required": False, "externalUrl": None}
+                      for dep in hg["optional_dependencies"]
+                  ]
+              },
+              "description": notes,
+              "channel": hg["channel"],
+              "files": [{"platforms": [hg["platform"]], "externalUrl": None}],
+          }
+          owner = hg["owner"]
+          slug = hg["slug"]
+          url = f"https://hangar.papermc.io/api/v1/projects/{owner}/{slug}/upload"
+          with open(jar, "rb") as fh:
+              resp = requests.post(
+                  url,
+                  headers={"Authorization": f"HangarAuth {jwt}"},
+                  files=[
+                      ("versionUpload", (None, json.dumps(upload_meta), "application/json")),
+                      ("files", (os.path.basename(jar), fh, "application/java-archive")),
+                  ],
+                  timeout=120,
+              )
+          resp.raise_for_status()
+          print("Published to Hangar:", resp.json().get("url"))
+          '

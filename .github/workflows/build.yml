@@ -1,0 +1,117 @@
+name: Build & Verify
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gradle-build:
+    name: Build & Test (Java 21)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compile, test :common, and package :bukkit
+        run: ./gradlew clean :common:test :bukkit:shadowJar --no-daemon --stacktrace
+
+      - name: Verify plugin JAR archive integrity
+        run: |
+          python3 -c '
+          import glob, zipfile
+          jars = sorted(glob.glob("bukkit/build/libs/orbital-arsenal-bukkit-*.jar"))
+          assert jars, "Missing orbital-arsenal-bukkit JAR"
+          for jar in jars:
+              with zipfile.ZipFile(jar) as zf:
+                  assert zf.testzip() is None, f"Corrupt ZIP entry in {jar}"
+                  names = set(zf.namelist())
+                  assert "plugin.yml" in names, f"Missing plugin.yml in {jar}"
+              print("Verified JAR:", jar)
+          '
+
+      - name: Upload plugin JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbital-arsenal-bukkit-jar
+          path: bukkit/build/libs/orbital-arsenal-bukkit-*.jar
+          if-no-files-found: error
+
+      - name: Upload JUnit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: common-junit-report
+          path: common/build/reports/tests/test/
+          if-no-files-found: ignore
+
+  resourcepack-check:
+    name: Build & Validate 3D/Audio Resource Pack
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow, numpy, and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --upgrade pip pillow numpy
+
+      - name: Build and verify standalone resource pack
+        run: python3 resourcepack/build_pack.py --check
+
+      - name: Upload resource pack artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbital-arsenal-resourcepack
+          path: |
+            build/resourcepack/OrbitalArsenal-Pack-*.zip
+            build/resourcepack/OrbitalArsenal-Pack-*.zip.sha1
+            build/resourcepack/pack-manifest.properties
+          if-no-files-found: error
+
+  metadata-check:
+    name: Validate JSON & YAML Metadata
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate JSON and workflow YAML files
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 -c '
+          import json, pathlib, yaml
+          for p in sorted(pathlib.Path(".github").rglob("*.json")):
+              json.loads(p.read_text("utf-8"))
+              print("OK JSON:", p)
+          for p in sorted(pathlib.Path(".github/workflows").glob("*.yml")):
+              yaml.safe_load(p.read_text("utf-8"))
+              print("OK YAML:", p)
+          for p in sorted(pathlib.Path("resourcepack").rglob("*.json")) + [pathlib.Path("resourcepack/pack.mcmeta")]:
+              json.loads(p.read_text("utf-8"))
+              print("OK Pack JSON:", p)
+          '

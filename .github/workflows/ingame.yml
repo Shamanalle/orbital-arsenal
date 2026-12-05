@@ -1,0 +1,98 @@
+name: In-Game Bare Paper Smoke Test
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ingame-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paper-bare-boot:
+    name: Bare Paper 1.21.4 Boot (Zero Dependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build plugin JAR
+        run: ./gradlew :bukkit:shadowJar --no-daemon
+
+      - name: Download Paper 1.21.4 server JAR
+        run: |
+          mkdir -p run/plugins
+          python3 -c '
+          import json, urllib.request
+          ver = "1.21.4"
+          with urllib.request.urlopen(f"https://api.papermc.io/v2/projects/paper/versions/{ver}") as r:
+              builds = json.loads(r.read())["builds"]
+          latest = builds[-1]
+          with urllib.request.urlopen(f"https://api.papermc.io/v2/projects/paper/versions/{ver}/builds/{latest}") as r:
+              info = json.loads(r.read())
+          jar_name = info["downloads"]["application"]["name"]
+          dl_url = f"https://api.papermc.io/v2/projects/paper/versions/{ver}/builds/{latest}/downloads/{jar_name}"
+          print(f"Downloading Paper {ver} build #{latest}: {dl_url}")
+          urllib.request.urlretrieve(dl_url, "run/paper.jar")
+          '
+          cp bukkit/build/libs/orbital-arsenal-bukkit-*.jar run/plugins/
+          printf 'eula=true\n' > run/eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > run/server.properties
+
+      - name: Boot bare Paper server and verify clean startup
+        run: |
+          cd run
+          (
+            for i in $(seq 1 90); do
+              if [ -f logs/latest.log ] && grep -q "Done (" logs/latest.log; then
+                sleep 3
+                echo "arsenal reload"
+                sleep 2
+                echo "stop"
+                exit 0
+              fi
+              sleep 1
+            done
+            echo "stop"
+          ) | timeout 180 java -Xms1G -Xmx2G -jar paper.jar --nogui
+
+      - name: Inspect server logs for zero errors
+        run: |
+          python3 -c '
+          import pathlib, sys
+          log = pathlib.Path("run/logs/latest.log").read_text("utf-8", errors="replace")
+          assert "Enabling OrbitalArsenal" in log, "OrbitalArsenal did not enable!"
+          assert "Done (" in log, "Paper server did not finish startup!"
+          bad_markers = [
+              "Could not load plugin",
+              "orbital-arsenal-bukkit" + " failed",
+              "Error occurred while enabling OrbitalArsenal",
+              "java.lang.NoClassDefFoundError",
+              "java.lang.ClassNotFoundException: com.kasper.orbitalarsenal",
+          ]
+          for marker in bad_markers:
+              assert marker not in log, f"Failure detected in server log: {marker}"
+          print("Bare Paper 1.21.4 smoke test PASSED (zero external dependencies)!")
+          '
+
+      - name: Upload server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-smoke-log
+          path: run/logs/latest.log
+          if-no-files-found: ignore

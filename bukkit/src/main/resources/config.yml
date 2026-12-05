@@ -1,0 +1,123 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# OrbitalArsenal — Core Configuration (Paper / Purpur 1.21.4 – 26.3)
+# ═══════════════════════════════════════════════════════════════════════════
+
+general:
+  # Language mode: auto (uses player client locale), en_US, or ru_RU
+  language: auto
+  # Display name of the orbital hub station and crewed orbital spacecraft
+  station-name: Vanguard-1
+  craft-name: Vanguard-1
+
+economy:
+  # Used when Vault + an economy provider is installed
+  currency-symbol: "$"
+  currency-format: "{symbol}{amount}"
+
+resource-pack:
+  # Optional 3D/audio resource pack (vanilla clients work cleanly without it via DualVisual)
+  enabled: false
+  required: false
+  url: ""
+  fallback-url: ""
+  sha1: ""
+  prompt: ""
+
+rockets:
+  # Maximum simultaneously active missiles and capsules server-wide
+  max-active-rockets: 8
+
+  # Maximum laser designator raycast range in blocks
+  designator-max-range: 350
+
+  # Default pre-launch countdown duration in seconds
+  countdown-seconds: 8
+
+  # Short countdown for quick / administrative launches in seconds
+  quick-countdown-seconds: 4
+
+  # Automatic layered crater rollback delay in ROLLBACK mode (seconds)
+  rollback-delay-seconds: 180
+
+  # Enforce WorldGuard build & region checks when WorldGuard is installed
+  check-worldguard: true
+
+  # Primary survival overworld (used for drop pods and cargo deliveries)
+  main-survival-world: world
+
+  # Worlds where deploying launch pads is disallowed
+  blocked-pad-worlds:
+    - spawn
+    - space_orbit
+    - events
+    - duel_arena
+    - pvp_arena
+    - ffa_arena
+
+  # World name prefixes disallowed for launch pads and destructive craters
+  blocked-world-prefixes:
+    - bw_
+    - bedwars_
+
+  # Worlds forced to cinematic SAFE mode (0 block damage, 0 entity damage, 0 debuffs)
+  forced-safe-worlds:
+    - spawn
+    - space_orbit
+    - events
+    - duel_arena
+    - pvp_arena
+    - ffa_arena
+
+# ABM "Dome" Air Defense automatic interception system
+abm-defense:
+  radius: 220
+  intercept-probability: 1.0
+
+# Astro-Forge orbital gadget synthesizer on the lower station deck
+astro-forge:
+  cost-jet-module: 3
+  cost-chute-pack: 3
+  cost-star-flare: 2
+  star-flare-bundle-amount: 3
+  cost-cargo-beacon: 4
+  cost-evac-beacon: 3
+  cost-astro-scanner: 1
+  cost-grapple: 4
+  cost-recharge: 1
+  jet-module-charges: 12
+  chute-pack-charges: 8
+  grapple-max-charges: 12
+  grapple-max-range: 38
+
+# Express orbit transfer & emergency return fees (requires optional Vault economy)
+orbit-transfer:
+  to-orbit-cost: 3000
+  return-cost: 1000
+
+# Orbital cargo lock & drop pods
+cargo-pod:
+  owner-lock-seconds: 90
+  expire-seconds: 600
+
+# Orbital Station Command Bridge
+station-bridge:
+  salute-cooldown-seconds: 120
+  salute-world: world
+
+# 20,000 x 20,000 Open Space Frontier settings
+space-orbit:
+  world-name: space_orbit
+  frontier-radius: 10000
+  asteroid-harvest-cooldown-minutes: 30
+  drill-cooldown-minutes: 10
+  geode-puzzle-cooldown-minutes: 20
+  comet-cooldown-minutes: 20
+  eden-cooldown-minutes: 20
+  zarya-cooldown-minutes: 30
+  monolith-cooldown-minutes: 25
+  observatory-shower-cooldown-minutes: 10
+  scanner-range: 28
+  race-ring-count: 10
+  drop-pod-random-radius: 2500
+  drop-pod-entry-y: 560
+  drop-pod-chute-y: 220

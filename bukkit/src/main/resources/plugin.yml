@@ -1,0 +1,33 @@
+name: OrbitalArsenal
+version: '${version}'
+main: com.kasper.orbitalarsenal.bukkit.OrbitalArsenalPlugin
+api-version: '1.21.4'
+load: STARTUP
+softdepend: [Vault, WorldGuard, Multiverse-Core, ViaVersion, PlaceholderAPI, Essentials]
+authors: [Shamanalle]
+website: https://github.com/Shamanalle/OrbitalArsenal
+description: Server-side 15-class ballistic missiles, ABM Dome air defense, crash-safe GZIP crater rollback, crewed orbital spacecraft, and 20,000x20,000 Open Space Frontier.
+
+commands:
+  arsenal:
+    description: OrbitalArsenal control panel, missiles, ABM Dome, pack toggle, crater undo, and orbital navigation.
+    usage: /arsenal [pack|orbit|undo|reload|give|strike|pads]
+    aliases: [orbitalarsenal, rockets, rocket, missile, icbm, space, ракеты, ракета, космос]
+  orbit:
+    description: Express orbital station transfer and return commands.
+    usage: /orbit [confirm|cancel|return]
+    aliases: [орбита]
+
+permissions:
+  orbitalarsenal.admin:
+    description: Full administrative access to OrbitalArsenal controls, strike modes, undo, reload, and station rebuild.
+    default: op
+  orbitalarsenal.use:
+    description: Standard player access to launch pads, orbital station, and frontier activities.
+    default: true
+  orbitalarsenal.bypass.restrictions:
+    description: Bypass combat-tag and creative-mode restrictions for orbital transfers and launch pads.
+    default: op
+  orbitalarsenal.orbit.free:
+    description: Bypass Vault economy charges for express orbital transfers and returns.
+    default: op

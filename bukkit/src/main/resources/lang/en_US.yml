@@ -1,0 +1,159 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# OrbitalArsenal — English Localization (en_US)
+# ═══════════════════════════════════════════════════════════════════════════
+
+plugin:
+  title: "OrbitalArsenal"
+  subtitle: "15-Class Arsenal · ABM Dome · Open Space Frontier"
+
+commands:
+  reloaded: "✔ OrbitalArsenal configuration, warheads, recipes, and languages reloaded."
+  player_only: "✖ This command can only be executed by an in-game player."
+  unknown_subcommand: "✖ Unknown subcommand. Use /arsenal for help."
+
+errors:
+  no_permission: "✖ You do not have permission to perform this action."
+  warhead_disabled: "✖ This warhead class is currently disabled in warheads.yml."
+  world_blocked: "✖ Launch pads cannot be deployed in this world."
+
+restrictions:
+  not_authenticated: "✖ Please finish logging in before using orbital travel or launch controls."
+  in_combat: "✖ You cannot transfer or open tactical menus while in PvP combat."
+  creative_blocked: "✖ Switch to Survival mode before initiating orbital transfer."
+
+pack:
+  status_title: "OrbitalArsenal Visuals"
+  status_subtitle: "DualVisual 3D & Spatial Audio Pack (1.21.4 – 26.3)"
+  status_label: "Resource Pack"
+  state_enabled: "Enabled (3D & Audio)"
+  state_loading: "Downloading..."
+  state_vanilla: "Vanilla Display Fallback"
+  auth_required: "Please complete login before requesting the resource pack."
+  not_configured: "No remote resource pack URL is configured in config.yml. Use /arsenal pack local if you installed it manually."
+  already_loaded: "The OrbitalArsenal resource pack is already active."
+  loading: "Waiting for your client to finish loading the resource pack."
+  required_notice: "This server requires the OrbitalArsenal resource pack."
+  unsupported_client: "The optional 3D resource pack requires Minecraft 1.21.4 or newer."
+  local_enabled: "Local 3D resource pack rendering enabled until disconnect."
+  disabled: "Resource pack disabled — switched to vanilla Display Entity fallback. Re-enable with /arsenal pack on."
+  declined_fallback: "Resource pack declined — running with vanilla Display Entity fallback. Enable anytime via /arsenal pack on."
+  failed_fallback: "Failed to download the resource pack. Retry with /arsenal pack on."
+  prompt_optional: "Download the optional OrbitalArsenal 3D models & spatial audio pack? Declining keeps full vanilla visuals."
+  prompt_required: "Please accept the OrbitalArsenal resource pack to join this server."
+  timeout_kick: "Timed out while downloading the required OrbitalArsenal resource pack."
+  required_kick: "The OrbitalArsenal resource pack is required on this server."
+  btn_on: "Load Pack"
+  btn_on_hover: "Request the server resource pack"
+  btn_local: "Local Pack"
+  btn_local_hover: "Enable 3D visuals for a locally installed pack"
+  btn_off: "Vanilla Mode"
+  btn_off_hover: "Switch back to pure vanilla Display Entities"
+
+modes:
+  safe:
+    name: "Cinematic Safe"
+    description: "Full 3D visuals and audio with zero block damage, entity damage, or debuffs"
+  rollback:
+    name: "Auto-Rollback Crater"
+    description: "Temporary crater with 100% crash-safe layered restoration"
+  destroy:
+    name: "Combat Destruction"
+    description: "Permanent crater with manual recovery via /arsenal undo"
+
+warheads:
+  nuke:
+    name: "ICBM Saturn · Nuclear"
+    short: "ICBM Saturn"
+    category: "Strategic"
+    description: "Megaton ICBM: 104-block crater, 108-block mushroom cloud, 2 Wilson rings, shockwave & twilight"
+  tsar:
+    name: "Thermonuclear Tsar Bomba"
+    short: "Tsar Bomba"
+    category: "Superheavy"
+    description: "Parachute-retarded AN602: 152-block crater, 180-block mushroom cloud, 3 Wilson rings & pyrocumulus lightning"
+  mirv:
+    name: "MIRV Squall · Multi-Warhead"
+    short: "MIRV Squall"
+    category: "Multi-Warhead"
+    description: "Heavy bus deploying 14 independent reentry warheads across a dispersion ellipse"
+  thermobaric:
+    name: "FAEB Vacuum · Thermobaric"
+    short: "FAEB Vacuum"
+    category: "Fuel-Air"
+    description: "Aerosol cloud with vacuum implosion pull followed by a searing twin-ring fireball"
+  kinetic:
+    name: "Hypersonic Spear · Orbital Rod"
+    short: "Hypersonic Spear"
+    category: "Hypersonic"
+    description: "Mach 8+ orbital tungsten strike with 100-block plasma beam and seismic cracks"
+  singularity:
+    name: "Singularity · Gravity Vortex"
+    short: "Singularity"
+    category: "Experimental"
+    description: "Collapsing 55-block zero-G accretion vortex ending in a Hawking radiation burst"
+  emp:
+    name: "EMP Eclipse · Electromagnetic"
+    short: "EMP Eclipse"
+    category: "Electromagnetic"
+    description: "High-altitude pulse with 14 cascading lightning arcs disabling shields and redstone"
+  cryo:
+    name: "Cryo Absolute Zero · Glacial"
+    short: "Cryo Zero"
+    category: "Cryogenic"
+    description: "Creeping cryogenic wave flash-freezing terrain with 26-block ice spires"
+  cruise:
+    name: "Caliber Cruise Missile"
+    short: "Caliber Cruise"
+    category: "Cruise"
+    description: "Terrain-following low-altitude flight with terminal pop-up dive"
+  bunker_buster:
+    name: "Penetrator Bunker Buster"
+    short: "Penetrator"
+    category: "Penetrating"
+    description: "Vertical 18-block ground penetration followed by deep subterranean cavern blast"
+  cluster:
+    name: "MLRS Hurricane · Cluster"
+    short: "MLRS Hurricane"
+    category: "Cluster MLRS"
+    description: "High-altitude canister burst saturating target area with 32 submunitions"
+  incendiary:
+    name: "Phosphorus Napalm · Incendiary"
+    short: "Napalm"
+    category: "Incendiary"
+    description: "Airburst releasing 30 white phosphorus comets, smoke screens, and firewall"
+  supernova:
+    name: "Supernova · Festival Salvo"
+    short: "Supernova"
+    category: "Show Pyrotechnics"
+    description: "100% safe 4-stage orbital firework cascade with a spinning 3D ringed planet"
+  interceptor:
+    name: "Dome ABM · Air Defense"
+    short: "Dome ABM"
+    category: "Air Defense"
+    description: "Hypersonic ABM missile for automatic and manual mid-air warhead interception"
+  spacecraft:
+    name: "{craft} Spacecraft · Crewed"
+    short: "{craft}"
+    category: "Orbital Spacecraft"
+    description: "Multi-stage crewed rocket (1–4 astronauts) ascending 60s to {station} Station"
+
+frontier:
+  biomes:
+    hub: "{station} Orbital Hub"
+    rocky_archipelago: "Rocky Archipelago"
+    ice_ring: "Ice Ring"
+    pyroclastic_rift: "Pyroclastic Rift"
+    deep_abyss: "Deep Abyss"
+    far_reach: "Far Reach"
+  landmarks:
+    station: "{station} Station"
+    geode: "Great Crystal Geode"
+    crater7_drill: "Crater-7 Drill Base"
+    kryos_comet: "Kryos Ice Comet"
+    void_anomaly: "Void Shard Anomaly"
+    apollo_range: "Apollo EVA Range"
+    eden_biodome: "Eden-9 Biodome"
+    zarya_cruiser: "Zarya Cruiser Wreck"
+    echo_monolith: "Echo Monolith Temple"
+    mirror_observatory: "Mirror Observatory"
+    saturn_vista: "Ringed Giant Vista"

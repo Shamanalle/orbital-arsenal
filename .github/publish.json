@@ -1,0 +1,95 @@
+{
+  "project": {
+    "name": "OrbitalArsenal",
+    "slug": "orbital-arsenal",
+    "repository": "Shamanalle/OrbitalArsenal",
+    "author": "Shamanalle",
+    "license": "MIT",
+    "changelog": "CHANGELOG.md"
+  },
+  "artifacts": {
+    "plugin": "bukkit/build/libs/orbital-arsenal-bukkit-*.jar",
+    "resourcepack": "build/resourcepack/OrbitalArsenal-Pack-*.zip",
+    "resourcepack_sha1": "build/resourcepack/OrbitalArsenal-Pack-*.zip.sha1",
+    "resourcepack_manifest": "build/resourcepack/pack-manifest.properties"
+  },
+  "minecraft_versions": [
+    "1.21.4",
+    "1.21.5",
+    "1.21.6",
+    "1.21.7",
+    "1.21.8",
+    "1.21.9",
+    "1.21.10",
+    "1.21.11",
+    "26.1",
+    "26.1.1",
+    "26.1.2",
+    "26.2",
+    "26.3"
+  ],
+  "modrinth": {
+    "enabled": true,
+    "project_slug": "orbital-arsenal",
+    "channel": "release",
+    "loaders": [
+      "paper",
+      "purpur"
+    ],
+    "dependencies": [
+      { "project_slug": "placeholderapi", "type": "optional" },
+      { "project_slug": "viaversion", "type": "optional" },
+      { "project_slug": "worldguard", "type": "optional" },
+      { "project_slug": "essentialsx", "type": "optional" }
+    ]
+  },
+  "curseforge_plugin": {
+    "enabled": true,
+    "slug": "orbital-arsenal",
+    "release_type": "release",
+    "game_versions": [
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.2",
+      "26.3"
+    ],
+    "loaders": [
+      "Paper",
+      "Purpur"
+    ],
+    "optional_relations": [
+      "vault",
+      "worldguard",
+      "multiverse-core",
+      "viaversion",
+      "placeholderapi",
+      "essentialsx"
+    ]
+  },
+  "hangar": {
+    "enabled": true,
+    "owner": "Shamanalle",
+    "slug": "OrbitalArsenal",
+    "channel": "Release",
+    "platform": "PAPER",
+    "platform_versions": [
+      "1.21.4-1.21.11",
+      "26.1-26.3"
+    ],
+    "optional_dependencies": [
+      "Vault",
+      "WorldGuard",
+      "Multiverse-Core",
+      "ViaVersion",
+      "PlaceholderAPI",
+      "Essentials"
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+name: Multi-Version & JDK 25 Compatibility
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compat-26-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  jdk-matrix:
+    name: Build & Test on JDK ${{ matrix.java }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['21', '25']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Java 21 bytecode and run :common unit tests
+        run: ./gradlew clean :common:test :bukkit:shadowJar --no-daemon --stacktrace
+
+      - name: Verify classfile major version is Java 21 (65)
+        run: |
+          python3 -c '
+          import glob, struct, zipfile
+          jars = sorted(glob.glob("bukkit/build/libs/orbital-arsenal-bukkit-*.jar"))
+          assert jars, "No built plugin JAR found"
+          checked = 0
+          with zipfile.ZipFile(jars[0]) as zf:
+              for name in zf.namelist():
+                  if name.startswith("com/kasper/orbitalarsenal/") and name.endswith(".class"):
+                      data = zf.read(name)
+                      magic, minor, major = struct.unpack_from(">IHH", data, 0)
+                      assert magic == 0xCAFEBABE, f"Invalid classfile magic in {name}"
+                      assert major == 65, f"Expected Java 21 bytecode (major 65) in {name}, got {major}"
+                      checked += 1
+          assert checked > 0, "No OrbitalArsenal classes verified"
+          print(f"Verified {checked} classes compiled strictly to Java 21 bytecode (major 65) on JDK ${{ matrix.java }}.")
+          '
+
+  pack-format-26-3:
+    name: Resource Pack Format Range (1.21.4 - 26.3)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow, numpy, and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --upgrade pip pillow numpy
+
+      - name: Verify pack covers formats 46..97 (1.21.4 - 26.3)
+        run: python3 resourcepack/build_pack.py --check

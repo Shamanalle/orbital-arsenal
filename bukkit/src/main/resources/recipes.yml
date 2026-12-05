@@ -1,0 +1,154 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# OrbitalArsenal — Configurable Survival Crafting Recipes
+# ═══════════════════════════════════════════════════════════════════════════
+
+enabled: true
+
+recipes:
+  launch_pad:
+    enabled: true
+    type: shaped
+    result: launch_pad
+    amount: 1
+    shape:
+      - "IRI"
+      - "ILI"
+      - "BBB"
+    ingredients:
+      I: IRON_BLOCK
+      R: REDSTONE_BLOCK
+      L: LODESTONE
+      B: POLISHED_BLACKSTONE
+
+  missile_supernova:
+    enabled: true
+    type: shaped
+    result: missile
+    warhead: supernova
+    amount: 1
+    shape:
+      - " G "
+      - "DFD"
+      - "IFI"
+    ingredients:
+      G: GLOWSTONE_DUST
+      D: DIAMOND
+      F: FIREWORK_ROCKET
+      I: IRON_INGOT
+
+  missile_interceptor:
+    enabled: true
+    type: shaped
+    result: missile
+    warhead: interceptor
+    amount: 1
+    shape:
+      - " C "
+      - "IRI"
+      - "IFI"
+    ingredients:
+      C: COPPER_BLOCK
+      I: IRON_INGOT
+      R: REDSTONE_BLOCK
+      F: FIREWORK_ROCKET
+
+  missile_cruise:
+    enabled: true
+    type: shaped
+    result: missile
+    warhead: cruise
+    amount: 1
+    shape:
+      - " I "
+      - "ITI"
+      - "RFR"
+    ingredients:
+      I: IRON_INGOT
+      T: TNT
+      R: REDSTONE
+      F: FIREWORK_ROCKET
+
+  missile_thermobaric:
+    enabled: true
+    type: shaped
+    result: missile
+    warhead: thermobaric
+    amount: 1
+    shape:
+      - " B "
+      - "MTM"
+      - "IFI"
+    ingredients:
+      B: BLAZE_POWDER
+      M: MAGMA_BLOCK
+      T: TNT
+      I: IRON_BLOCK
+      F: FIREWORK_ROCKET
+
+  missile_cryo:
+    enabled: true
+    type: shaped
+    result: missile
+    warhead: cryo
+    amount: 1
+    shape:
+      - " B "
+      - "ITI"
+      - "PFP"
+    ingredients:
+      B: BLUE_ICE
+      I: PACKED_ICE
+      T: TNT
+      P: IRON_INGOT
+      F: FIREWORK_ROCKET
+
+  missile_emp:
+    enabled: true
+    type: shaped
+    result: missile
+    warhead: emp
+    amount: 1
+    shape:
+      - " L "
+      - "CRC"
+      - "IFI"
+    ingredients:
+      L: LIGHTNING_ROD
+      C: COPPER_BLOCK
+      R: REDSTONE_BLOCK
+      I: IRON_INGOT
+      F: FIREWORK_ROCKET
+
+  missile_nuke:
+    enabled: true
+    type: shaped
+    result: missile
+    warhead: nuke
+    amount: 1
+    shape:
+      - " N "
+      - "GTG"
+      - "IFI"
+    ingredients:
+      N: NETHER_STAR
+      G: GOLD_BLOCK
+      T: TNT
+      I: IRON_BLOCK
+      F: FIREWORK_ROCKET
+
+  missile_spacecraft:
+    enabled: true
+    type: shaped
+    result: missile
+    warhead: spacecraft
+    amount: 1
+    shape:
+      - " G "
+      - "IEI"
+      - "BFB"
+    ingredients:
+      G: GLASS
+      I: IRON_BLOCK
+      E: ELYTRA
+      B: BLAZE_ROD
+      F: FIREWORK_ROCKET

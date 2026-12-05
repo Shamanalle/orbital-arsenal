@@ -1,0 +1,12 @@
+{
+  "pack": {
+    "pack_format": 46,
+    "supported_formats": [46, 97],
+    "min_format": [46, 0],
+    "max_format": [97, 1],
+    "description": [
+      {"text": "OrbitalArsenal", "color": "#FFE082"},
+      {"text": " · 3D Missiles, Space Frontier & Cinema Audio", "color": "#DCD5CB"}
+    ]
+  }
+}

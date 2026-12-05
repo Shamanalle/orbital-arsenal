@@ -1,0 +1,63 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '9.0.0'
+}
+
+base {
+    archivesName = 'orbital-arsenal-bukkit'
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'papermc'
+        url = 'https://repo.papermc.io/repository/maven-public/'
+    }
+    maven {
+        name = 'jitpack'
+        url = 'https://jitpack.io'
+    }
+    maven {
+        name = 'enginehub'
+        url = 'https://maven.enginehub.org/repo/'
+    }
+    maven {
+        name = 'placeholderapi'
+        url = 'https://repo.extendedclip.com/releases/'
+    }
+}
+
+dependencies {
+    implementation project(':common')
+
+    compileOnly "io.papermc.paper:paper-api:${property('paper_api_version')}"
+    compileOnly('com.github.MilkBowl:VaultAPI:1.7.1') {
+        exclude group: 'org.bukkit', module: 'bukkit'
+    }
+    compileOnly 'com.sk89q.worldguard:worldguard-bukkit:7.0.13'
+    compileOnly 'me.clip:placeholderapi:2.11.6'
+}
+
+processResources {
+    def props = [version: project.version.toString()]
+    inputs.properties props
+    filteringCharset = 'UTF-8'
+    filesMatching('plugin.yml') {
+        expand props
+    }
+}
+
+jar {
+    archiveBaseName.set('orbital-arsenal-bukkit')
+    archiveClassifier.set('thin')
+}
+
+shadowJar {
+    archiveBaseName.set('orbital-arsenal-bukkit')
+    archiveClassifier.set('')
+    archiveVersion.set(project.version.toString())
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('shadowJar')
+}
