@@ -94,22 +94,30 @@ jobs:
           generate-structures=false
           EOF
 
-          API="https://api.papermc.io/v2/projects/${PLATFORM}"
+          UA="OrbitalArsenal-CI/1.0 (https://github.com/Shamanalle/orbital-arsenal)"
+          API="https://fill.papermc.io/v3/projects/${PLATFORM}"
           if [ "${MC}" = "latest" ]; then
-            TARGET_MC=$(curl -fsSL --retry 3 --retry-delay 5 "${API}" | jq -r '.versions[-1]')
+            PROJECTS_JSON=$(curl -fsSL --retry 3 --retry-delay 5 -H "User-Agent: ${UA}" "${API}")
+            TARGET_MC=$(jq -r '([.versions | to_entries[].value[] | select(test("-(alpha|pre|beta|rc)"; "i") | not)][0]) // ([.versions | to_entries[].value[]][0])' <<< "${PROJECTS_JSON}")
           else
             TARGET_MC="${MC}"
           fi
-          BUILDS_JSON=$(curl -fsSL --retry 3 --retry-delay 5 "${API}/versions/${TARGET_MC}/builds")
-          BUILD=$(jq -r '.builds[-1].build' <<< "${BUILDS_JSON}")
-          DL_NAME=$(jq -r '.builds[-1].downloads.application.name' <<< "${BUILDS_JSON}")
+          BUILDS_JSON=$(curl -fsSL --retry 3 --retry-delay 5 -H "User-Agent: ${UA}" "${API}/versions/${TARGET_MC}/builds")
+          BUILD_OBJ=$(jq -c '[.[] | select(.downloads["server:default"].url != null)][0]' <<< "${BUILDS_JSON}")
+          BUILD=$(jq -r '.id' <<< "${BUILD_OBJ}")
+          DL_NAME=$(jq -r '.downloads["server:default"].name' <<< "${BUILD_OBJ}")
+          DL_URL=$(jq -r '.downloads["server:default"].url' <<< "${BUILD_OBJ}")
+          if [ -z "${DL_URL}" ] || [ "${DL_URL}" = "null" ]; then
+            echo "::error::Failed to resolve download URL for ${PLATFORM} ${TARGET_MC}"
+            exit 1
+          fi
           echo "Downloading ${PLATFORM} ${TARGET_MC} build #${BUILD} (${DL_NAME})"
-          curl -fsSL --retry 3 --retry-delay 5 -o "${WORKDIR}/server.jar" \
-            "${API}/versions/${TARGET_MC}/builds/${BUILD}/downloads/${DL_NAME}"
+          curl -fsSL --retry 3 --retry-delay 5 -H "User-Agent: ${UA}" -o "${WORKDIR}/server.jar" "${DL_URL}"
 
           cd "${WORKDIR}"
           mkfifo console.in
-          tail -f console.in | java -Xms512M -Xmx1536M -jar server.jar --nogui > server.log 2>&1 &
+          exec 3<> console.in
+          java -Xms512M -Xmx1536M -jar server.jar --nogui <&3 > server.log 2>&1 &
           SRV_PID=$!
 
           for i in $(seq 1 120); do
@@ -118,28 +126,42 @@ jobs:
             fi
             if ! kill -0 "${SRV_PID}" 2>/dev/null; then
               cat server.log
+              exec 3>&- || true
               echo "::error::Server exited early before reaching Done"
               exit 1
             fi
             sleep 2
           done
 
-          grep -q "Done (" server.log || { tail -n 120 server.log; kill "${SRV_PID}" 2>/dev/null || true; exit 1; }
-          echo "arsenal status" > console.in
+          if ! grep -q "Done (" server.log; then
+            tail -n 120 server.log
+            kill "${SRV_PID}" 2>/dev/null || true
+            exec 3>&- || true
+            exit 1
+          fi
+          echo "arsenal status" >&3
           sleep 2
-          echo "arsenal reload" > console.in
+          echo "arsenal reload" >&3
           sleep 2
-          echo "stop" > console.in
+          echo "stop" >&3
           wait "${SRV_PID}" || true
+          exec 3>&- || true
 
           echo "=== Verifying plugin startup & generated files ==="
-          test -f plugins/OrbitalArsenal/config.yml
-          test -f plugins/OrbitalArsenal/warheads.yml
-          test -f plugins/OrbitalArsenal/recipes.yml
-          test -f plugins/OrbitalArsenal/lang/en_US.yml
-          test -f plugins/OrbitalArsenal/lang/ru_RU.yml
-          grep -Eq "Enabling OrbitalArsenal|OrbitalArsenal v.* enabled" server.log
+          if ! (test -f plugins/OrbitalArsenal/config.yml \
+            && test -f plugins/OrbitalArsenal/warheads.yml \
+            && test -f plugins/OrbitalArsenal/recipes.yml \
+            && test -f plugins/OrbitalArsenal/lang/en_US.yml \
+            && test -f plugins/OrbitalArsenal/lang/ru_RU.yml \
+            && grep -Eq "Enabling OrbitalArsenal|OrbitalArsenal v.* enabled" server.log); then
+            echo "=== server.log ==="
+            cat server.log
+            ls -la plugins plugins/OrbitalArsenal plugins/OrbitalArsenal/lang || true
+            exit 1
+          fi
           if grep -E "Error occurred while enabling OrbitalArsenal|Could not load plugin|NoClassDefFoundError|NoSuchMethodError|LinkageError" server.log; then
+            echo "=== server.log ==="
+            cat server.log
             echo "::error::Plugin threw a fatal error during smoke test"
             exit 1
           fi
