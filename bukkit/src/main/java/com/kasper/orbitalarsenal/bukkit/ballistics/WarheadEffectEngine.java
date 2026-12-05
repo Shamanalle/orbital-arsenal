@@ -13,6 +13,9 @@ import com.kasper.orbitalarsenal.common.physics.BlastCoverPhysics;
 import com.kasper.orbitalarsenal.common.rollback.CraterSnapshot;
 import com.kasper.orbitalarsenal.common.rollback.OverlappingRollbackOwnership;
 import com.kasper.orbitalarsenal.common.rollback.SavedBlockState;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -1760,7 +1763,7 @@ public final class WarheadEffectEngine implements Listener {
         double entityRad = Math.max(46.0, radius * 1.25);
         double entityRadSq = entityRad * entityRad;
         for (Entity entity : world.getNearbyEntities(epicenter, entityRad, entityRad, entityRad)) {
-            if (!(entity instanceof LivingEntity le) || le.isDead() || le.isInvulnerable()) {
+            if (!(entity instanceof LivingEntity le) || le.isDead() || isEntityInvulnerable(le)) {
                 continue;
             }
             if (le.getLocation().distanceSquared(epicenter) > entityRadSq) {
@@ -2058,7 +2061,7 @@ public final class WarheadEffectEngine implements Listener {
         double entityRad = Math.max(58.0, radius * 1.45);
         double entityRadSq = entityRad * entityRad;
         for (Entity entity : world.getNearbyEntities(epicenter, entityRad, entityRad, entityRad)) {
-            if (!(entity instanceof LivingEntity le) || le.isDead() || le.isInvulnerable()) {
+            if (!(entity instanceof LivingEntity le) || le.isDead() || isEntityInvulnerable(le)) {
                 continue;
             }
             if (le.getLocation().distanceSquared(epicenter) > entityRadSq) {
@@ -2684,7 +2687,7 @@ public final class WarheadEffectEngine implements Listener {
                 // Periodic thermal ignition inside burning zone (respects cover & SAFE mode)
                 if (mode != ImpactMode.SAFE && t % 20 == 0 && t <= 360) {
                     for (Entity e : world.getNearbyEntities(epicenter, radius, 12.0, radius)) {
-                        if (!(e instanceof LivingEntity le) || le.isDead() || le.isInvulnerable()) {
+                        if (!(e instanceof LivingEntity le) || le.isDead() || isEntityInvulnerable(le)) {
                             continue;
                         }
                         if (le instanceof Player p) {
@@ -4295,7 +4298,7 @@ public final class WarheadEffectEngine implements Listener {
         Vec3 epiVec = new Vec3(epicenter.getX(), epicenter.getY(), epicenter.getZ());
 
         for (Entity entity : world.getNearbyEntities(epicenter, maxRange, maxRange, maxRange)) {
-            if (!(entity instanceof LivingEntity le) || le.isDead() || le.isInvulnerable()) {
+            if (!(entity instanceof LivingEntity le) || le.isDead() || isEntityInvulnerable(le)) {
                 continue;
             }
             if (le instanceof Player p) {
@@ -4403,8 +4406,36 @@ public final class WarheadEffectEngine implements Listener {
         });
     }
 
+    private static final MethodHandle ENTITY_INVULNERABLE_HANDLE = resolveEntityInvulnerableHandle();
+
+    private static MethodHandle resolveEntityInvulnerableHandle() {
+        MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+        MethodType boolReturn = MethodType.methodType(boolean.class);
+        // Prefer Paper 26.x Entity#isMarkedInvulnerable() with 1.21.4 fallback to Entity#isInvulnerable().
+        try {
+            return lookup.findVirtual(Entity.class, "isMarkedInvulnerable", boolReturn);
+        } catch (NoSuchMethodException | IllegalAccessException ignored) {
+            try {
+                return lookup.findVirtual(Entity.class, "isInvulnerable", boolReturn);
+            } catch (NoSuchMethodException | IllegalAccessException ignoredFallback) {
+                return null;
+            }
+        }
+    }
+
+    private static boolean isEntityInvulnerable(Entity entity) {
+        if (entity == null || ENTITY_INVULNERABLE_HANDLE == null) {
+            return false;
+        }
+        try {
+            return (boolean) ENTITY_INVULNERABLE_HANDLE.invokeExact(entity);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private boolean isAffectedByKineticForce(LivingEntity le, ImpactMode mode) {
-        if (mode == ImpactMode.SAFE || le == null || le.isDead() || le.isInvulnerable()) {
+        if (mode == ImpactMode.SAFE || le == null || le.isDead() || isEntityInvulnerable(le)) {
             return false;
         }
         if (le instanceof Player p) {

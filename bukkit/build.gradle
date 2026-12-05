@@ -27,10 +27,35 @@ repositories {
     }
 }
 
+def paperApiVersion = property('paper_api_version').toString()
+if (paperApiVersion ==~ /^[2-9]\d\..*/ && JavaVersion.current().majorVersion.toInteger() >= 25) {
+    // Paper 26.x+ API declares JVM 25 metadata while JavaCompile still enforces --release 21 (major version 65).
+    configurations.named('compileClasspath').configure {
+        attributes.attribute(
+            org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE,
+            JavaVersion.current().majorVersion.toInteger()
+        )
+    }
+}
+
 dependencies {
+    components {
+        // WorldGuard 7.0.x publishes strict constraints pinning MC 1.21.4 Guava/Gson/FastUtil;
+        // clear them so Paper 1.21.4 through 26.x APIs supply their own transitive library versions.
+        all { details ->
+            if (details.id.group.startsWith('com.sk89q.')) {
+                details.allVariants { variant ->
+                    variant.withDependencyConstraints { constraints ->
+                        constraints.clear()
+                    }
+                }
+            }
+        }
+    }
+
     implementation project(':common')
 
-    compileOnly "io.papermc.paper:paper-api:${property('paper_api_version')}"
+    compileOnly "io.papermc.paper:paper-api:${paperApiVersion}"
     compileOnly('com.github.MilkBowl:VaultAPI:1.7.1') {
         exclude group: 'org.bukkit', module: 'bukkit'
     }

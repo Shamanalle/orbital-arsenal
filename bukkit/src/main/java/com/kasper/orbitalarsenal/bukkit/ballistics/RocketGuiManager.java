@@ -8,6 +8,7 @@ import com.kasper.orbitalarsenal.bukkit.visual.PackVisuals;
 import com.kasper.orbitalarsenal.common.model.ImpactMode;
 import com.kasper.orbitalarsenal.common.model.WarheadClass;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -4387,13 +4388,41 @@ public final class RocketGuiManager implements Listener {
         return PaperDialogBridge.supportsDialogs(player, plugin.getProtocolAdapter());
     }
 
+    private static final Method PLAYER_GET_METADATA_METHOD = findPlayerGetMetadataMethod();
+    private static final Method METADATA_AS_BOOLEAN_METHOD = findMetadataAsBooleanMethod();
+
     private static boolean isVanished(Player player) {
-        for (var meta : player.getMetadata("vanished")) {
-            if (meta.asBoolean()) {
-                return true;
+        if (player == null || PLAYER_GET_METADATA_METHOD == null || METADATA_AS_BOOLEAN_METHOD == null) {
+            return false;
+        }
+        try {
+            Object raw = PLAYER_GET_METADATA_METHOD.invoke(player, "vanished");
+            if (raw instanceof Iterable<?> values) {
+                for (Object meta : values) {
+                    if (meta != null && Boolean.TRUE.equals(METADATA_AS_BOOLEAN_METHOD.invoke(meta))) {
+                        return true;
+                    }
+                }
             }
+        } catch (Throwable ignored) {
         }
         return false;
+    }
+
+    private static Method findPlayerGetMetadataMethod() {
+        try {
+            return Player.class.getMethod("getMetadata", String.class);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Method findMetadataAsBooleanMethod() {
+        try {
+            return Class.forName("org.bukkit.metadata.MetadataValue").getMethod("asBoolean");
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static UUID parseUuid(String raw) {

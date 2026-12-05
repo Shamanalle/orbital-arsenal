@@ -6285,11 +6285,21 @@ public final class SpaceOrbitManager implements Listener {
             return;
         }
         PlayerTeleportEvent.TeleportCause cause = event.getCause();
-        if ((cause == PlayerTeleportEvent.TeleportCause.ENDER_PEARL
-                || cause == PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT)
-                && !plugin.isAdmin(event.getPlayer())) {
+        if (isBlockedOrbitTeleportCause(cause) && !plugin.isAdmin(event.getPlayer())) {
             event.setCancelled(true);
         }
+    }
+
+    private static boolean isBlockedOrbitTeleportCause(PlayerTeleportEvent.TeleportCause cause) {
+        if (cause == null) {
+            return false;
+        }
+        if (cause == PlayerTeleportEvent.TeleportCause.ENDER_PEARL) {
+            return true;
+        }
+        // Paper 1.21.4 reports CHORUS_FRUIT; Paper 1.21.5+ / 26.x reports CONSUMABLE_EFFECT.
+        String name = cause.name();
+        return "CHORUS_FRUIT".equals(name) || "CONSUMABLE_EFFECT".equals(name);
     }
 
     // ─────────────────────────────────────────────────────────────────────

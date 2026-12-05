@@ -1,196 +1,162 @@
 name: Publish to Modrinth, CurseForge & Hangar
 
+# Uploads the plugin jar of one GitHub release to Modrinth, CurseForge (Bukkit Plugins), and Hangar.
+# Project IDs live in .github/publish.json; tokens are MODRINTH_TOKEN, CURSEFORGE_TOKEN, HANGAR_TOKEN.
+# A store whose ID or token is missing is skipped cleanly with a warning.
+
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Version to publish (e.g. 1.0.0)'
-        required: true
+      tag:
+        description: 'Release tag, e.g. v1.0.0'
         type: string
+        required: true
+      stores:
+        description: 'Where to upload'
+        type: choice
+        options: [all, modrinth, curseforge-plugin, hangar]
+        default: all
 
 permissions:
   contents: read
 
 jobs:
-  publish:
-    name: Build & Publish Distribution Packages
+  config:
+    name: Check settings
     runs-on: ubuntu-latest
+    outputs:
+      modrinth: ${{ steps.ids.outputs.modrinth }}
+      curseforge_plugin: ${{ steps.ids.outputs.curseforge_plugin }}
+      hangar: ${{ steps.ids.outputs.hangar }}
+      channel: ${{ steps.ids.outputs.channel }}
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Resolve release version & notes
-        id: meta
-        run: |
-          RAW="${{ inputs.version || github.event.release.tag_name }}"
-          VERSION="${RAW#v}"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          python3 -c '
-          import pathlib, re, sys
-          ver = sys.argv[1]
-          text = pathlib.Path("CHANGELOG.md").read_text("utf-8")
-          m = re.search(rf"^## \[{re.escape(ver)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.M | re.S)
-          notes = m.group(1).strip() if m else f"OrbitalArsenal {ver}"
-          pathlib.Path("release-notes.md").write_text(notes + "\n", encoding="utf-8")
-          ' "${VERSION}"
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: '21'
+          sparse-checkout: .github
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Build plugin JAR
-        run: ./gradlew clean :common:test :bukkit:shadowJar --no-daemon
-
-      - name: Set up Python 3.12 & FFmpeg
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: Build & verify resource pack
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          python3 -m pip install --upgrade pip pillow numpy
-          python3 resourcepack/build_pack.py --version "${{ steps.meta.outputs.version }}" --check
-
-      - name: Publish to Modrinth
-        if: env.MODRINTH_TOKEN != ''
+      - name: Read project ids and tokens
+        id: ids
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          MODRINTH_PROJECT_ID: ${{ vars.MODRINTH_PROJECT_ID }}
-          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          HANGAR_TOKEN: ${{ secrets.HANGAR_TOKEN }}
+          STORES: ${{ inputs.stores || 'all' }}
         run: |
-          python3 -m pip install --quiet requests
-          python3 -c '
-          import glob, json, os, pathlib, requests
-          cfg = json.loads(pathlib.Path(".github/publish.json").read_text("utf-8"))
-          mr = cfg["modrinth"]
-          ver = os.environ["RELEASE_VERSION"]
-          notes = pathlib.Path("release-notes.md").read_text("utf-8")
-          jar = sorted(glob.glob(cfg["artifacts"]["plugin"]))[0]
-          project_id = os.environ.get("MODRINTH_PROJECT_ID") or mr["project_slug"]
-          payload = {
-              "name": f"OrbitalArsenal {ver}",
-              "version_number": ver,
-              "changelog": notes,
-              "dependencies": [],
-              "game_versions": cfg["minecraft_versions"],
-              "version_type": mr["channel"],
-              "loaders": mr["loaders"],
-              "featured": True,
-              "project_id": project_id,
-              "file_parts": ["plugin_jar"],
-              "primary_file": "plugin_jar",
-          }
-          with open(jar, "rb") as fh:
-              resp = requests.post(
-                  "https://api.modrinth.com/v2/version",
-                  headers={"Authorization": os.environ["MODRINTH_TOKEN"]},
-                  data={"data": json.dumps(payload)},
-                  files={"plugin_jar": (os.path.basename(jar), fh, "application/java-archive")},
-                  timeout=120,
-              )
-          resp.raise_for_status()
-          print("Published to Modrinth:", resp.json().get("id"))
-          '
+          modrinth=$(jq -r '.modrinth // ""' .github/publish.json)
+          curseforge_plugin=$(jq -r '.curseforge_plugin // ""' .github/publish.json)
+          hangar=$(jq -r '.hangar // ""' .github/publish.json)
+          if [ -z "${modrinth}" ] || [ -z "${MODRINTH_TOKEN}" ]; then
+            echo "::warning::Modrinth skipped: set \"modrinth\" in .github/publish.json and the MODRINTH_TOKEN secret"
+            modrinth=""
+          fi
+          if [ -z "${curseforge_plugin}" ] || [ -z "${CURSEFORGE_TOKEN}" ]; then
+            echo "::warning::CurseForge plugin skipped: set \"curseforge_plugin\" in .github/publish.json and the CURSEFORGE_TOKEN secret"
+            curseforge_plugin=""
+          fi
+          if [ -z "${hangar}" ] || [ -z "${HANGAR_TOKEN}" ]; then
+            echo "::warning::Hangar skipped: set \"hangar\" in .github/publish.json and the HANGAR_TOKEN secret"
+            hangar=""
+          fi
+          case "${STORES}" in
+            modrinth) curseforge_plugin=""; hangar="" ;;
+            curseforge-plugin) modrinth=""; hangar="" ;;
+            hangar) modrinth=""; curseforge_plugin="" ;;
+          esac
+          echo "modrinth=${modrinth}" >> "$GITHUB_OUTPUT"
+          echo "curseforge_plugin=${curseforge_plugin}" >> "$GITHUB_OUTPUT"
+          echo "hangar=${hangar}" >> "$GITHUB_OUTPUT"
+          echo "channel=$(jq -r '.channel // "release"' .github/publish.json)" >> "$GITHUB_OUTPUT"
 
-      - name: Publish to CurseForge Bukkit Plugins
-        if: env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_PROJECT_ID != ''
+  publish:
+    name: Paper/Purpur plugin
+    needs: config
+    if: needs.config.outputs.modrinth != '' || needs.config.outputs.curseforge_plugin != '' || needs.config.outputs.hangar != ''
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the release file and notes
+        id: files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="${TAG#v}"
+          file="orbital-arsenal-bukkit-${version}.jar"
+          if ! gh release download "${TAG}" --pattern "${file}" --dir dist; then
+            echo "::error::No ${file} in release ${TAG}"
+            exit 1
+          fi
+          bash .github/scripts/release-notes.sh "${TAG}" > dist/notes.md
+          echo "file=dist/${file}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to Modrinth
+        if: needs.config.outputs.modrinth != ''
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ needs.config.outputs.modrinth }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-unfeature-mode: none
+          files: ${{ steps.files.outputs.file }}
+          name: OrbitalArsenal ${{ steps.files.outputs.version }}
+          version: ${{ steps.files.outputs.version }}
+          version-type: ${{ needs.config.outputs.channel }}
+          changelog-file: dist/notes.md
+          loaders: |
+            paper
+            purpur
+          game-versions: |
+            1.21.4
+            1.21.5
+            1.21.6
+            1.21.7
+            1.21.8
+            1.21.9
+            1.21.10
+            1.21.11
+            26.1
+            26.1.1
+            26.1.2
+            26.2
+            26.3
+          java: 21
+          dependencies: |
+            placeholderapi(optional)
+            viaversion(optional)
+            worldguard(optional)
+            essentialsx(optional)
+
+      - name: Upload the plugin to CurseForge
+        if: needs.config.outputs.curseforge_plugin != ''
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
-          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          PROJECT: ${{ needs.config.outputs.curseforge_plugin }}
+          FILE: ${{ steps.files.outputs.file }}
+          VERSION: ${{ steps.files.outputs.version }}
+          CHANNEL: ${{ needs.config.outputs.channel }}
+          GAME_VERSIONS: 1.21.4 1.21.5 1.21.6 1.21.7 1.21.8 1.21.9 1.21.10 1.21.11 26.1 26.1.1 26.1.2 26.2 26.3
         run: |
-          python3 -m pip install --quiet requests
-          python3 -c '
-          import glob, json, os, pathlib, requests
-          cfg = json.loads(pathlib.Path(".github/publish.json").read_text("utf-8"))
-          cf = cfg["curseforge_plugin"]
-          ver = os.environ["RELEASE_VERSION"]
-          notes = pathlib.Path("release-notes.md").read_text("utf-8")
-          jar = sorted(glob.glob(cfg["artifacts"]["plugin"]))[0]
-          headers = {"X-Api-Token": os.environ["CURSEFORGE_TOKEN"]}
-          versions = requests.get("https://minecraft.curseforge.com/api/game/versions", headers=headers, timeout=60).json()
-          wanted = set(cf["game_versions"]) | set(cf["loaders"])
-          game_version_ids = [v["id"] for v in versions if v.get("name") in wanted]
-          metadata = {
-              "changelog": notes,
-              "changelogType": "markdown",
-              "displayName": f"OrbitalArsenal {ver}",
-              "gameVersions": game_version_ids,
-              "releaseType": cf["release_type"],
-              "relations": {
-                  "projects": [{"slug": slug, "type": "optionalDependency"} for slug in cf["optional_relations"]]
-              },
-          }
-          project_id = os.environ["CURSEFORGE_PROJECT_ID"]
-          url = f"https://minecraft.curseforge.com/api/projects/{project_id}/upload-file"
-          with open(jar, "rb") as fh:
-              resp = requests.post(
-                  url,
-                  headers=headers,
-                  data={"metadata": json.dumps(metadata)},
-                  files={"file": (os.path.basename(jar), fh, "application/java-archive")},
-                  timeout=120,
-              )
-          resp.raise_for_status()
-          print("Published to CurseForge:", resp.json().get("id"))
-          '
+          # shellcheck disable=SC2086
+          bash .github/scripts/curseforge-bukkit.sh "${PROJECT}" "${FILE}" "OrbitalArsenal ${VERSION}" "${CHANNEL}" dist/notes.md ${GAME_VERSIONS}
 
-      - name: Publish to Hangar
-        if: env.HANGAR_API_TOKEN != ''
+      - name: Upload the plugin to Hangar
+        if: needs.config.outputs.hangar != ''
         env:
-          HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
-          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          HANGAR_TOKEN: ${{ secrets.HANGAR_TOKEN }}
+          PROJECT: ${{ needs.config.outputs.hangar }}
+          FILE: ${{ steps.files.outputs.file }}
+          VERSION: ${{ steps.files.outputs.version }}
+          CHANNEL: ${{ needs.config.outputs.channel }}
+          GAME_VERSIONS: 1.21.4 1.21.5 1.21.6 1.21.7 1.21.8 1.21.9 1.21.10 1.21.11 26.1 26.1.1 26.1.2 26.2 26.3
         run: |
-          python3 -m pip install --quiet requests
-          python3 -c '
-          import glob, json, os, pathlib, requests
-          cfg = json.loads(pathlib.Path(".github/publish.json").read_text("utf-8"))
-          hg = cfg["hangar"]
-          ver = os.environ["RELEASE_VERSION"]
-          notes = pathlib.Path("release-notes.md").read_text("utf-8")
-          jar = sorted(glob.glob(cfg["artifacts"]["plugin"]))[0]
-          auth = requests.post(
-              "https://hangar.papermc.io/api/v1/authenticate",
-              params={"apiKey": os.environ["HANGAR_API_TOKEN"]},
-              timeout=60,
-          )
-          auth.raise_for_status()
-          jwt = auth.json()["token"]
-          upload_meta = {
-              "version": ver,
-              "platformDependencies": {hg["platform"]: hg["platform_versions"]},
-              "pluginDependencies": {
-                  hg["platform"]: [
-                      {"name": dep, "required": False, "externalUrl": None}
-                      for dep in hg["optional_dependencies"]
-                  ]
-              },
-              "description": notes,
-              "channel": hg["channel"],
-              "files": [{"platforms": [hg["platform"]], "externalUrl": None}],
-          }
-          owner = hg["owner"]
-          slug = hg["slug"]
-          url = f"https://hangar.papermc.io/api/v1/projects/{owner}/{slug}/upload"
-          with open(jar, "rb") as fh:
-              resp = requests.post(
-                  url,
-                  headers={"Authorization": f"HangarAuth {jwt}"},
-                  files=[
-                      ("versionUpload", (None, json.dumps(upload_meta), "application/json")),
-                      ("files", (os.path.basename(jar), fh, "application/java-archive")),
-                  ],
-                  timeout=120,
-              )
-          resp.raise_for_status()
-          print("Published to Hangar:", resp.json().get("url"))
-          '
+          # shellcheck disable=SC2086
+          bash .github/scripts/hangar-upload.sh "${PROJECT}" "${FILE}" "${VERSION}" "${CHANNEL}" dist/notes.md ${GAME_VERSIONS}

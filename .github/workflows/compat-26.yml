@@ -1,11 +1,16 @@
-name: Multi-Version & JDK 25 Compatibility
+name: Paper 26.x Compatibility
+
+# Verifies that OrbitalArsenal compiles cleanly, passes :common tests, and links against
+# the latest stable Paper 26.x API on JDK 25 while emitting strict Java 21 bytecode (major 65),
+# and validates that the 3D/audio resource pack covers Minecraft 1.21.4 - 26.3.
 
 on:
   push:
-    branches: [main, master]
+    branches: [ "main" ]
   pull_request:
+    branches: [ "main" ]
   schedule:
-    - cron: '0 4 * * 1'
+    - cron: '17 6 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -16,35 +21,60 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  jdk-matrix:
-    name: Build & Test on JDK ${{ matrix.java }}
+  compat-26:
+    name: Verify against Paper 26.x API (JDK 25)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        java: ['21', '25']
+
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up JDK ${{ matrix.java }}
+      - name: Set up JDK 21 and 25
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: ${{ matrix.java }}
+          distribution: 'temurin'
+          java-version: |
+            21
+            25
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Java 21 bytecode and run :common unit tests
-        run: ./gradlew clean :common:test :bukkit:shadowJar --no-daemon --stacktrace
+      - name: Resolve latest Paper 26.x API version
+        id: paper26
+        run: |
+          set -euo pipefail
+          META=$(curl -fsSL --retry 3 --retry-delay 5 https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/maven-metadata.xml)
+          ALL_26=$(tr '<' '\n' <<< "${META}" | sed -n 's|^version>\(26\.[^[:space:]]*\)$|\1|p' || true)
+          LATEST_26=$(grep -Eiv -e '-(alpha|pre|beta|rc)' <<< "${ALL_26}" | sort -V | tail -1 || true)
+          if [ -z "${LATEST_26}" ]; then
+            LATEST_26=$(sort -V <<< "${ALL_26}" | tail -1 || true)
+          fi
+          if [ -z "${LATEST_26}" ]; then
+            LATEST_26=$(tr '<' '\n' <<< "${META}" | sed -n 's|^version>\(1\.21\.[^[:space:]]*\)$|\1|p' | sort -V | tail -1 || true)
+          fi
+          if [ -z "${LATEST_26}" ]; then
+            echo "::error::Failed to resolve Paper API version from maven-metadata.xml"
+            exit 1
+          fi
+          echo "Resolved Paper API for compat check: ${LATEST_26}"
+          echo "api_version=${LATEST_26}" >> "$GITHUB_OUTPUT"
 
-      - name: Verify classfile major version is Java 21 (65)
+      - name: Compile, test :common, and package :bukkit against Paper 26.x API
+        env:
+          LATEST_26: ${{ steps.paper26.outputs.api_version }}
+        run: |
+          chmod +x gradlew
+          bash .github/scripts/net-retry.sh -- ./gradlew clean :common:test :bukkit:shadowJar \
+            -Ppaper_api_version="${LATEST_26}" \
+            --no-daemon --stacktrace
+
+      - name: Verify Java 21 bytecode class version (major 65)
         run: |
           python3 -c '
           import glob, struct, zipfile
-          jars = sorted(glob.glob("bukkit/build/libs/orbital-arsenal-bukkit-*.jar"))
-          assert jars, "No built plugin JAR found"
+          jars = [j for j in sorted(glob.glob("bukkit/build/libs/orbital-arsenal-bukkit-*.jar")) if not j.endswith("-thin.jar")]
+          assert jars, "No built orbital-arsenal-bukkit JAR found"
           checked = 0
           with zipfile.ZipFile(jars[0]) as zf:
               for name in zf.namelist():
@@ -55,14 +85,14 @@ jobs:
                       assert major == 65, f"Expected Java 21 bytecode (major 65) in {name}, got {major}"
                       checked += 1
           assert checked > 0, "No OrbitalArsenal classes verified"
-          print(f"Verified {checked} classes compiled strictly to Java 21 bytecode (major 65) on JDK ${{ matrix.java }}.")
+          print(f"Verified {checked} classes in {jars[0]} compiled strictly to Java 21 bytecode (major 65).")
           '
 
   pack-format-26-3:
     name: Resource Pack Format Range (1.21.4 - 26.3)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Python 3.12

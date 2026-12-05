@@ -1,6 +1,6 @@
 # Contributing to OrbitalArsenal
 
-Thank you for your interest in contributing to **OrbitalArsenal**! Whether you are fixing a bug, refining ballistic visuals, adding translations, or integrating a new soft-dependency adapter, this guide walks you through our setup and standards.
+Thank you for your interest in contributing to **OrbitalArsenal** ([Shamanalle/orbital-arsenal](https://github.com/Shamanalle/orbital-arsenal))! Whether you are fixing a bug, refining ballistic visuals, adding translations, or integrating a new soft-dependency adapter, this guide walks you through our setup and standards.
 
 ## Prerequisites
 
@@ -11,7 +11,7 @@ Thank you for your interest in contributing to **OrbitalArsenal**! Whether you a
 ## Project Layout
 
 ```text
-OrbitalArsenal/
+orbital-arsenal/
 ├── common/        # Pure-Java ballistics, cover physics, GZIP snapshot codec, rollback ownership, Frontier field (zero Bukkit imports)
 ├── bukkit/        # Paper / Purpur 1.21.4–26.3 server plugin, built-in Frontier generator, DualVisuals, soft adapters, Developer API
 ├── resourcepack/  # Standalone procedural 2D/3D model, skybox, and mono OGG audio pack builder (orbitalarsenal: namespace)
@@ -22,7 +22,7 @@ OrbitalArsenal/
 
 1. **Compile, test `:common`, and build the Paper/Purpur plugin JAR:**
    ```bash
-   ./gradlew :common:test :bukkit:shadowJar
+   ./gradlew clean :common:test :bukkit:shadowJar
    ```
    The shaded plugin JAR is written to `bukkit/build/libs/orbital-arsenal-bukkit-<version>.jar`. All Java modules compile with `-Xlint:unchecked -Xlint:deprecation` and must pass with **0 errors and 0 compiler warnings**.
 
@@ -41,6 +41,7 @@ OrbitalArsenal/
 
 ## Pull Requests & Commit Hygiene
 
-- Keep commits focused, descriptive, and free of auto-generated co-author or AI assistant trailers.
-- Keep `CHANGELOG.md` strictly player- and server-owner-facing: write plain sentences about visible features, commands, and toggles without mentioning tests, CI, build scripts, or internal implementation details.
-- Verify both `./gradlew :common:test :bukkit:shadowJar` and `python resourcepack/build_pack.py --check` pass before opening a PR.
+- Open pull requests against `main` at [https://github.com/Shamanalle/orbital-arsenal](https://github.com/Shamanalle/orbital-arsenal).
+- Keep commits focused, descriptive, and free of auto-generated co-author or assistant trailers.
+- Keep `CHANGELOG.md` strictly player- and server-owner-facing (English, then Russian): write plain sentences about visible features, commands, and toggles without mentioning tests, CI, build scripts, or internal implementation details.
+- Verify both `./gradlew clean :common:test :bukkit:shadowJar` and `python resourcepack/build_pack.py --check` pass before opening a PR.

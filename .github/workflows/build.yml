@@ -2,8 +2,9 @@ name: Build & Verify
 
 on:
   push:
-    branches: [main, master]
+    branches: [ "main" ]
   pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
 
 permissions:
@@ -18,26 +19,29 @@ jobs:
     name: Build & Test (Java 21)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: 'temurin'
           java-version: '21'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
       - name: Compile, test :common, and package :bukkit
-        run: ./gradlew clean :common:test :bukkit:shadowJar --no-daemon --stacktrace
+        run: bash .github/scripts/net-retry.sh -- ./gradlew clean :common:test :bukkit:shadowJar --no-daemon --stacktrace
 
       - name: Verify plugin JAR archive integrity
         run: |
           python3 -c '
           import glob, zipfile
-          jars = sorted(glob.glob("bukkit/build/libs/orbital-arsenal-bukkit-*.jar"))
+          jars = [j for j in sorted(glob.glob("bukkit/build/libs/orbital-arsenal-bukkit-*.jar")) if not j.endswith("-thin.jar")]
           assert jars, "Missing orbital-arsenal-bukkit JAR"
           for jar in jars:
               with zipfile.ZipFile(jar) as zf:
@@ -51,7 +55,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: orbital-arsenal-bukkit-jar
-          path: bukkit/build/libs/orbital-arsenal-bukkit-*.jar
+          path: |
+            bukkit/build/libs/orbital-arsenal-bukkit-*.jar
+            !bukkit/build/libs/*-thin.jar
           if-no-files-found: error
 
       - name: Upload JUnit test reports
@@ -66,7 +72,7 @@ jobs:
     name: Build & Validate 3D/Audio Resource Pack
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Python 3.12
@@ -94,10 +100,10 @@ jobs:
           if-no-files-found: error
 
   metadata-check:
-    name: Validate JSON & YAML Metadata
+    name: Validate Metadata, Workflows & Scripts
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Validate JSON and workflow YAML files
@@ -115,3 +121,16 @@ jobs:
               json.loads(p.read_text("utf-8"))
               print("OK Pack JSON:", p)
           '
+
+      - name: Validate shell scripts & release-notes extraction
+        run: |
+          set -euo pipefail
+          for script in .github/scripts/*.sh; do
+            bash -n "${script}"
+            echo "OK bash syntax: ${script}"
+          done
+          notes="$(bash .github/scripts/release-notes.sh 1.0.0)"
+          grep -q "### English" <<< "${notes}"
+          grep -q "### Русский" <<< "${notes}"
+          grep -q "Shamanalle/orbital-arsenal#versions-and-files" <<< "${notes}"
+          echo "OK release-notes.sh 1.0.0"

@@ -1,46 +1,53 @@
-<div align="center">
+<p align="center"><img src="docs/images/social-preview.png" width="840" alt="OrbitalArsenal — Серверные баллистические ракеты 15 классов, ПВО «Купол», crash-safe откат мегакратеров и Открытый Космический Фронтир 20 000×20 000"></p>
 
-**[English](README.md)** | **Русский**
+<p align="center"><a href="README.md">English</a> · <b>Русский</b></p>
 
-![Баннер OrbitalArsenal](docs/images/social-preview.png)
+<p align="center">Бесплатный, <strong>на 100% серверный движок баллистических ракет, ПВО «Купол» и Открытого Космического Фронтира 20 000×20 000</strong> для Paper и Purpur — с crash-safe откатом перекрывающихся мегакратеров, пилотируемыми полётами на орбиту и опциональным 3D/аудио ресурспаком. <strong>Ванильные клиенты работают без установки модов</strong> и без обязательных зависимостей.</p>
 
-# OrbitalArsenal
+<p align="center">
+<a href="https://github.com/Shamanalle/orbital-arsenal/releases"><img src="https://img.shields.io/github/v/release/Shamanalle/orbital-arsenal?include_prereleases&logo=github&color=brightgreen" alt="Релиз"></a>
+<a href="#версии-и-файлы"><img src="https://img.shields.io/badge/Minecraft-1.21.4%20%E2%80%93%2026.3-blue.svg" alt="Minecraft 1.21.4 – 26.3"></a>
+<a href="#версии-и-файлы"><img src="https://img.shields.io/badge/loaders-Paper%20%C2%B7%20Purpur-6d4aff.svg" alt="Загрузчики"></a>
+<a href="https://github.com/Shamanalle/orbital-arsenal/actions/workflows/build.yml"><img src="https://github.com/Shamanalle/orbital-arsenal/actions/workflows/build.yml/badge.svg" alt="Build &amp; Verify"></a>
+<a href="https://github.com/Shamanalle/orbital-arsenal/actions/workflows/ingame.yml"><img src="https://github.com/Shamanalle/orbital-arsenal/actions/workflows/ingame.yml/badge.svg" alt="Игровые тесты"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="Лицензия: MIT"></a>
+</p>
 
-**Серверные баллистические ракеты, ПВО «Купол», crash-safe откат мегакратеров и Открытый Космический Фронтир 20 000×20 000 — без клиентских модов.**
+| Арсенал из 15 классов ракет и стартовый стол | Царь-Бомба, кольца Вильсона и откат кратеров |
+|---|---|
+| ![Арсенал из 15 классов ракет и стартовый стол](docs/images/showcase-arsenal.png) | ![Детонация Царь-Бомбы, кольца Вильсона и откат кратеров](docs/images/showcase-detonation.png) |
 
-[![Paper / Purpur](https://img.shields.io/badge/Paper%20%7C%20Purpur-1.21.4%20%E2%80%93%2026.3-2b7fff?style=for-the-badge)](https://papermc.io/)
-[![Java 21](https://img.shields.io/badge/Java-21%2B-f89820?style=for-the-badge)](https://adoptium.net/)
-[![Лицензия: MIT](https://img.shields.io/badge/License-MIT-6ee7b7?style=for-the-badge)](LICENSE)
-[![Modrinth](https://img.shields.io/badge/Modrinth-orbital--arsenal-1bd96a?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/plugin/orbital-arsenal)
-[![CurseForge](https://img.shields.io/badge/CurseForge-orbital--arsenal-f16436?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/bukkit-plugins/orbital-arsenal)
-[![Hangar](https://img.shields.io/badge/Hangar-OrbitalArsenal-38bdf8?style=for-the-badge)](https://hangar.papermc.io/Shamanalle/OrbitalArsenal)
-[![GitHub Release](https://img.shields.io/github/v/release/Shamanalle/OrbitalArsenal?style=for-the-badge&color=ffe082)](https://github.com/Shamanalle/OrbitalArsenal/releases)
-
-</div>
-
----
-
-## Почему OrbitalArsenal?
+| ПВО «Купол» — радар и автоперехват | Открытый Фронтир 20 000×20 000 и «Vanguard-1» |
+|---|---|
+| ![ПВО Купол — радар и перехват](docs/images/showcase-dome.png) | ![Космический Фронтир и станция Vanguard-1](docs/images/showcase-frontier.png) |
 
 **OrbitalArsenal** объединяет стратегические ракеты уровня ICBM, зенитный перехват ПВО и космические полёты на **Paper / Purpur `1.21.4 – 26.3`** — полностью на стороне сервера, с поддержкой **100% ванильных клиентов**:
 
-- **Ноль жёстких зависимостей:** Плагин запускается на чистом Paper/Purpur без единого стороннего плагина. Встроенный `SpaceFrontierChunkGenerator` и `VoidChunkGenerator` (`load: STARTUP`) работают напрямую без сторонних генераторов пустоты и без `Multiverse-Core`.
-- **Система DualVisual:** Все ракеты, ядерные грибы, кольца Вильсона, спутники и голограммы отображаются через шейдеробезопасные Display Entities у ванильных игроков и мгновенно переключаются на 72 кастомные 3D-модели + 19 монофонических 44.1 кГц кинематографичных звуков при включении опционального ресурспака `orbitalarsenal:`.
-- **Crash-Safe откат перекрывающихся мегакратеров:** Бинарные GZIP-снимки с палитрой (`crater-snapshots.bin.gz`) и каноническим владением исходными блоками корректно восстанавливают даже накладывающиеся залпы на 230 000+ блоков (например, несколько Царь-Бомб подряд) радиальными пакетами `<= 3 000` блоков/тик без просадки TPS.
-- **4-зонная физика укрытий и анти-фарм защита:** Трассировка лучей учитывает стены и бункеры, режим `SAFE` гарантирует 0 урона / 0 изменений блоков / 0 дебаффов, а палитры воронок исключают фарм руд и ценных блоков.
-- **Модульная архитектура:** Чисто Java-ядро `:common` (баллистика, физика укрытий, бинарный кодек отката и математика Космического Фронтира) не содержит ни одного импорта Bukkit.
+- **Ноль жёстких зависимостей.** Плагин запускается на чистом Paper или Purpur без единого стороннего плагина. Встроенные `SpaceFrontierChunkGenerator` и `VoidChunkGenerator` (`load: STARTUP`) работают напрямую без сторонних генераторов пустоты и без `Multiverse-Core`.
+- **Система DualVisual.** Все ракеты, ядерные грибы, кольца Вильсона, спутники и голограммы отображаются через шейдеробезопасные Display Entities у ванильных игроков и мгновенно переключаются на 72 кастомные 3D-модели + 19 монофонических 44.1 кГц кинематографичных звуков при включении опционального ресурспака `orbitalarsenal:`.
+- **Crash-Safe откат перекрывающихся мегакратеров.** Бинарные GZIP-снимки с палитрой (`crater-snapshots.bin.gz`) и каноническим владением исходными блоками корректно восстанавливают даже накладывающиеся залпы на 230 000+ блоков (например, несколько Царь-Бомб подряд) радиальными пакетами `<= 3 000` блоков/тик без просадки TPS.
+- **4-зонная физика укрытий и анти-фарм защита.** Трассировка лучей учитывает стены и бункеры, режим `SAFE` гарантирует 0 урона / 0 изменений блоков / 0 дебаффов, а палитры воронок исключают фарм руд и ценных блоков.
+- **Модульная архитектура.** Чисто Java-ядро `:common` (баллистика, физика укрытий, бинарный кодек отката и математика Космического Фронтира) не содержит ни одного импорта Bukkit.
 
----
+## Содержание
 
-## Галерея возможностей
+- [Быстрый старт](#быстрый-старт)
+- [Арсенал из 15 классов ракет и кораблей](#арсенал-из-15-классов-ракет-и-кораблей)
+- [Космический Фронтир и станция Vanguard-1](#космический-фронтир-и-станция-vanguard-1)
+- [Команды и права доступа](#команды-и-права-доступа)
+- [Файлы конфигурации](#файлы-конфигурации)
+- [Опциональные интеграции и PlaceholderAPI](#опциональные-интеграции-и-placeholderapi)
+- [Версии и файлы](#версии-и-файлы)
+- [API для разработчиков](#api-для-разработчиков)
+- [Сборка](#сборка)
+- [Лицензия](#лицензия)
 
-| Арсенал из 15 классов ракет и стартовый стол | Царь-Бомба, кольца Вильсона и откат кратеров |
-| :---: | :---: |
-| ![Арсенал из 15 классов ракет](docs/images/showcase-arsenal.png) | ![Детонация Царь-Бомбы и откат](docs/images/showcase-detonation.png) |
-| **ПВО «Купол» — радар и автоперехват** | **Открытый Фронтир 20 000×20 000 и «Vanguard-1»** |
-| ![ПВО Купол](docs/images/showcase-dome.png) | ![Космический Фронтир](docs/images/showcase-frontier.png) |
+## Быстрый старт
 
----
+1. Скачайте `orbital-arsenal-bukkit-1.0.0.jar` со страницы [GitHub Releases](https://github.com/Shamanalle/orbital-arsenal/releases).
+2. Поместите JAR в папку `plugins/` сервера Paper / Purpur (`1.21.4 – 26.3`, Java 21+) и запустите сервер — **сторонние плагины не требуются**.
+3. *(Опционально)* Разместите `OrbitalArsenal-Pack-1.0.0.zip` на хостинге и укажите URL + SHA-1 в `plugins/OrbitalArsenal/config.yml`, чтобы игроки могли включить 3D-модели и кинозвук командой `/arsenal pack on`.
+4. Введите `/arsenal` в игре, разверните стартовый комплекс 3×3, наведите Лазерный целеуказатель и произведите пуск!
 
 ## Арсенал из 15 классов ракет и кораблей
 
@@ -66,11 +73,9 @@
 
 > **Режимы воздействия:** `SAFE` (чистая кинематография: строго 0 урона, 0 сломанных блоков, 0 дебаффов) · `ROLLBACK` (полный взрыв с отложенным crash-safe восстановлением) · `DESTROY` (постоянное изменение рельефа).
 
----
+## Космический Фронтир и станция Vanguard-1
 
-## Космический Фронтир 20 000×20 000 и станция «Vanguard-1»
-
-Запустите пилотируемый корабль `SPACECRAFT` с любого стартового комплекса (60-секундный подъём экипажа до 4 игроков) или используйте быстрый трансфер `/orbit`. Центральный хаб **`Vanguard-1`** (`R < 385`, название настраивается в `config.yml`) включает командный мостик ЦУП, Орбитальный синтезатор (Астро-кузню), грузовой шлюз и четверо Врат во Внешний Пояс с пятью процедурными поясами:
+Запустите пилотируемый корабль `SPACECRAFT` с любого стартового комплекса (60-секундный подъём экипажа до 4 игроков) или используйте быстрый трансфер `/orbit`. Центральный хаб **`Vanguard-1`** (`R < 385`, название настраивается в `config.yml`) включает командный мостик ЦУП, Орбитальный синтезатор (Астро-кузню), грузовой шлюз и четверо Врат во Внешний Пояс с пятью процедурными поясами на карте `20 000×20 000`:
 
 | Пояс Фронтира | Дистанция от центра | Особенности и находки |
 | :--- | :---: | :--- |
@@ -89,17 +94,6 @@
 | **Лунная микрогравитация** | `0.22g` | В гравитационных колодцах крупных планетоидов (`R >= 22`) |
 | **Глубокий вакуум EVA** | `0.0g` | Свободный полёт между телами с Ионным грави-модулем, гарпуном-тросом и кометными потоками |
 
----
-
-## Установка и быстрый старт
-
-1. Скачайте `orbital-arsenal-bukkit-1.0.0.jar` с [Modrinth](https://modrinth.com/plugin/orbital-arsenal), [CurseForge](https://www.curseforge.com/minecraft/bukkit-plugins/orbital-arsenal), [Hangar](https://hangar.papermc.io/Shamanalle/OrbitalArsenal) или [GitHub Releases](https://github.com/Shamanalle/OrbitalArsenal/releases).
-2. Поместите JAR в папку `plugins/` сервера Paper / Purpur (`1.21.4 – 26.3`, Java 21+) и запустите сервер — **сторонние плагины не требуются**.
-3. *(Опционально)* Разместите `OrbitalArsenal-Pack-1.0.0.zip` на хостинге и укажите URL + SHA-1 в `plugins/OrbitalArsenal/config.yml`, чтобы игроки могли включить 3D-модели и кинозвук командой `/arsenal pack on`.
-4. Введите `/arsenal` в игре, разверните стартовый комплекс 3×3, наведите Лазерный целеуказатель и произведите пуск!
-
----
-
 ## Команды и права доступа
 
 | Команда | Описание | Право доступа |
@@ -107,14 +101,13 @@
 | `/arsenal` | Главный пульт арсенала, обзор стартовых комплексов и Атлас Орбиты | `orbitalarsenal.use` (`true`) |
 | `/orbit` | Быстрый трансфер на орбитальную станцию «Vanguard-1» и Фронтир | `orbitalarsenal.use` (`true`) |
 | `/arsenal pack <on\|off\|local\|status>` | Включить/выключить 3D и аудио-ресурспак или проверить его статус | `orbitalarsenal.use` (`true`) |
+| `/arsenal status` | Показать активные ракеты, кратеры, стартовые столы и статус интеграций | `orbitalarsenal.admin` (`op`) |
 | `/arsenal undo` | Немедленный послойный откат активных кратеров | `orbitalarsenal.admin` (`op`) |
 | `/arsenal reload` | Перезагрузка `config.yml`, `warheads.yml`, `recipes.yml` и языковых файлов | `orbitalarsenal.admin` (`op`) |
 
 Дополнительные права:
 - `orbitalarsenal.bypass.restrictions` (`op`) — Обход ограничений режима боя и креатива при орбитальных трансферах и работе со столами.
 - `orbitalarsenal.orbit.free` (`op`) — Бесплатные экспресс-трансферы `/orbit` и возвраты без списания средств Vault.
-
----
 
 ## Файлы конфигурации
 
@@ -124,8 +117,6 @@
 - **`warheads.yml`** — Индивидуальные параметры всех 15 ракет (вкл/выкл, радиус, множитель урона, мощность, высота гриба, время полёта, число суббоеприпасов, цена пуска, кулдаун, режим по умолчанию и доступность крафта).
 - **`recipes.yml`** — Форменные и бесформенные рецепты крафта стартовых комплексов, целеуказателей, пультов и ракет в Survival.
 - **`lang/en_US.yml`** и **`lang/ru_RU.yml`** — Полная английская и русская локализация с автоопределением языка клиента каждого игрока.
-
----
 
 ## Опциональные интеграции и PlaceholderAPI
 
@@ -150,9 +141,18 @@
 | `%orbitalarsenal_active_missiles%` | Количество ракет и капсул в полёте прямо сейчас |
 | `%orbitalarsenal_active_craters%` | Количество кратеров, ожидающих автоматического отката |
 
----
+## Версии и файлы
 
-## Developer API
+| Компонент | Minecraft | Файл | Java | Примечания |
+|---|---|---|---|---|
+| **Плагин Paper / Purpur** | `1.21.4 – 26.3` | `orbital-arsenal-bukkit-….jar` | 21 / 25 (под MC) | Один автономный JAR; без обязательных зависимостей; Vault, WorldGuard, Multiverse-Core, ViaVersion, PlaceholderAPI и Essentials опциональны |
+| **3D и аудио ресурспак** *(опционально)* | `1.21.4 – 26.3` | `OrbitalArsenal-Pack-….zip` | — | Опциональный пакет (`pack_format` `46 – 97`) с файлом `.sha1` и `pack-manifest.properties`; ванильные клиенты работают и без него |
+
+- **Один серверный JAR покрывает весь диапазон `1.21.4 – 26.3`** на Paper и Purpur.
+- **Ванильным клиентам ничего ставить не нужно.** Желающие подключить 3D-модели и монофонический пространственный звук могут включить ресурспак в игре командой `/arsenal pack on`.
+- В каждом релизе GitHub также прикладывается `SHA256SUMS.txt` для проверки контрольных сумм.
+
+## API для разработчиков
 
 Подключите `orbital-arsenal-bukkit` (или `:common`) как `compileOnly`-зависимость для работы с пакетом `com.kasper.orbitalarsenal.api`:
 
@@ -183,15 +183,15 @@ public final class ExampleHook implements Listener {
 - **`OrbitTransferEvent`** *(отменяемое)* — Вызывается при переходе `TO_ORBIT` / `TO_SURFACE` (`SPACECRAFT`, `EXPRESS`, `DROP_POD`, `EVAC_BEACON`).
 - **`CraterRollbackEvent`** *(отменяемое)* — Вызывается на этапах `Phase.STARTED` и `Phase.COMPLETED` восстановления кратера.
 
----
+## Сборка
 
-## Сборка из исходников
+Требуется **Java 21+** (проверено на JDK 21 и JDK 25):
 
 ```bash
 # Сборка и тестирование :common + упаковка JAR-плагина для Paper/Purpur
 ./gradlew clean :common:test :bukkit:shadowJar
 
-# Сборка и проверка автономного 3D/аудио ресурспака (Python 3.12+, Pillow, FFmpeg)
+# Сборка и проверка автономного 3D/аудио ресурспака (Python 3.12+, Pillow, numpy, FFmpeg)
 python resourcepack/build_pack.py --check
 ```
 
@@ -199,8 +199,8 @@ python resourcepack/build_pack.py --check
 - `bukkit/build/libs/orbital-arsenal-bukkit-1.0.0.jar`
 - `build/resourcepack/OrbitalArsenal-Pack-1.0.0.zip` (+ `.sha1` и `pack-manifest.properties`)
 
----
+Структура модулей, архитектурные правила и локальная проверка описаны в [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Лицензия
 
-Проект распространяется под лицензией [MIT](LICENSE). Copyright © 2026 **Shamanalle**.
+[MIT](LICENSE).

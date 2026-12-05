@@ -2,8 +2,11 @@ package com.kasper.orbitalarsenal.bukkit.compat;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Locale;
 import java.util.logging.Logger;
 import org.bukkit.GameRule;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.World;
 
 /**
@@ -13,6 +16,9 @@ import org.bukkit.World;
 public final class CompatGameRules {
 
     private static final Class<?> MODERN_GAME_RULES_CLASS = findClass("org.bukkit.GameRules");
+    private static final Object GAME_RULE_REGISTRY = findGameRuleRegistry();
+    private static final Method REGISTRY_GET_METHOD = findRegistryGetMethod();
+    private static final Method LEGACY_GET_BY_NAME_METHOD = findLegacyGetByNameMethod();
     private static final Method SET_GAME_RULE_METHOD = findSetGameRuleMethod();
     private static final Method SET_PVP_METHOD = findSetPvpMethod();
 
@@ -38,38 +44,26 @@ public final class CompatGameRules {
     }
 
     public static boolean setBooleanRule(World world, boolean value, String... candidateNames) {
-        if (world == null || candidateNames == null || candidateNames.length == 0) {
+        return setTypedRule(world, Boolean.class, Boolean.valueOf(value), candidateNames);
+    }
+
+    public static boolean setIntRule(World world, int value, String... candidateNames) {
+        return setTypedRule(world, Integer.class, Integer.valueOf(value), candidateNames);
+    }
+
+    private static boolean setTypedRule(World world, Class<?> expectedType, Object value, String... candidateNames) {
+        if (world == null || candidateNames == null || candidateNames.length == 0 || SET_GAME_RULE_METHOD == null) {
             return false;
         }
-        // 1. Try modern Paper 1.21.11 / 26.x org.bukkit.GameRules constants via reflection
-        if (MODERN_GAME_RULES_CLASS != null && SET_GAME_RULE_METHOD != null) {
-            for (String name : candidateNames) {
-                if (name == null || name.isBlank()) {
-                    continue;
-                }
-                try {
-                    Field field = MODERN_GAME_RULES_CLASS.getField(name);
-                    Object ruleObj = field.get(null);
-                    if (ruleObj instanceof GameRule<?> rule && rule.getType() == Boolean.class) {
-                        SET_GAME_RULE_METHOD.invoke(world, rule, Boolean.valueOf(value));
-                        return true;
-                    }
-                } catch (Throwable ignored) {
-                }
+        for (String name : candidateNames) {
+            if (name == null || name.isBlank()) {
+                continue;
             }
-        }
-        // 2. Fallback to standard Bukkit GameRule.getByName(String) (1.21.4+)
-        if (SET_GAME_RULE_METHOD != null) {
-            for (String name : candidateNames) {
-                if (name == null || name.isBlank()) {
-                    continue;
-                }
+            GameRule<?> rule = resolveGameRule(name);
+            if (rule != null && rule.getType() == expectedType) {
                 try {
-                    GameRule<?> rule = GameRule.getByName(name);
-                    if (rule != null && rule.getType() == Boolean.class) {
-                        SET_GAME_RULE_METHOD.invoke(world, rule, Boolean.valueOf(value));
-                        return true;
-                    }
+                    SET_GAME_RULE_METHOD.invoke(world, rule, value);
+                    return true;
                 } catch (Throwable ignored) {
                 }
             }
@@ -77,40 +71,55 @@ public final class CompatGameRules {
         return false;
     }
 
-    public static boolean setIntRule(World world, int value, String... candidateNames) {
-        if (world == null || candidateNames == null || candidateNames.length == 0 || SET_GAME_RULE_METHOD == null) {
-            return false;
-        }
+    private static GameRule<?> resolveGameRule(String name) {
+        // 1. Modern Paper 1.21.11 / 26.x org.bukkit.GameRules static constants
         if (MODERN_GAME_RULES_CLASS != null) {
-            for (String name : candidateNames) {
-                if (name == null || name.isBlank()) {
-                    continue;
+            try {
+                Field field = MODERN_GAME_RULES_CLASS.getField(name);
+                Object ruleObj = field.get(null);
+                if (ruleObj instanceof GameRule<?> rule) {
+                    return rule;
                 }
+            } catch (Throwable ignored) {
+            }
+        }
+        // 2. Modern Paper 26.x Registry.GAME_RULE keyed lookup (snake_case minecraft keys)
+        if (GAME_RULE_REGISTRY != null && REGISTRY_GET_METHOD != null) {
+            String keyPath = name.toLowerCase(Locale.ROOT);
+            if (isValidKeyPath(keyPath)) {
                 try {
-                    Field field = MODERN_GAME_RULES_CLASS.getField(name);
-                    Object ruleObj = field.get(null);
-                    if (ruleObj instanceof GameRule<?> rule && rule.getType() == Integer.class) {
-                        SET_GAME_RULE_METHOD.invoke(world, rule, Integer.valueOf(value));
-                        return true;
+                    Object ruleObj = REGISTRY_GET_METHOD.invoke(GAME_RULE_REGISTRY, NamespacedKey.minecraft(keyPath));
+                    if (ruleObj instanceof GameRule<?> rule) {
+                        return rule;
                     }
                 } catch (Throwable ignored) {
                 }
             }
         }
-        for (String name : candidateNames) {
-            if (name == null || name.isBlank()) {
-                continue;
-            }
+        // 3. Legacy Bukkit GameRule.getByName(String) fallback (Paper 1.21.4 - 1.21.10)
+        if (LEGACY_GET_BY_NAME_METHOD != null) {
             try {
-                GameRule<?> rule = GameRule.getByName(name);
-                if (rule != null && rule.getType() == Integer.class) {
-                    SET_GAME_RULE_METHOD.invoke(world, rule, Integer.valueOf(value));
-                    return true;
+                Object ruleObj = LEGACY_GET_BY_NAME_METHOD.invoke(null, name);
+                if (ruleObj instanceof GameRule<?> rule) {
+                    return rule;
                 }
             } catch (Throwable ignored) {
             }
         }
-        return false;
+        return null;
+    }
+
+    private static boolean isValidKeyPath(String path) {
+        if (path.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < path.length(); i++) {
+            char c = path.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '.' || c == '/')) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void setPvpFallback(World world, boolean pvp) {
@@ -125,6 +134,30 @@ public final class CompatGameRules {
     private static Class<?> findClass(String name) {
         try {
             return Class.forName(name);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object findGameRuleRegistry() {
+        try {
+            return Registry.class.getField("GAME_RULE").get(null);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Method findRegistryGetMethod() {
+        try {
+            return Registry.class.getMethod("get", NamespacedKey.class);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Method findLegacyGetByNameMethod() {
+        try {
+            return GameRule.class.getMethod("getByName", String.class);
         } catch (Throwable ignored) {
             return null;
         }

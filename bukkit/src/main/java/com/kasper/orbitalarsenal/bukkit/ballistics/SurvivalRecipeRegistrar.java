@@ -4,7 +4,10 @@ import com.kasper.orbitalarsenal.bukkit.OrbitalArsenalPlugin;
 import com.kasper.orbitalarsenal.common.model.RecipeCatalog;
 import com.kasper.orbitalarsenal.common.model.RecipeDefinition;
 import com.kasper.orbitalarsenal.common.model.WarheadClass;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -20,6 +23,9 @@ import org.bukkit.inventory.ShapelessRecipe;
  * Registers configurable Survival crafting recipes from {@code recipes.yml} cleanly into Bukkit.
  */
 public final class SurvivalRecipeRegistrar {
+
+    private static final Method MODERN_EXACT_CHOICE_METHOD = findModernExactChoiceMethod();
+    private static final Constructor<RecipeChoice.ExactChoice> LEGACY_EXACT_CHOICE_CTOR = findLegacyExactChoiceCtor();
 
     private final OrbitalArsenalPlugin plugin;
     private final Set<NamespacedKey> registeredKeys = new HashSet<>();
@@ -137,12 +143,51 @@ public final class SurvivalRecipeRegistrar {
         if (norm.startsWith("orbitalarsenal:")) {
             String custom = norm.substring("orbitalarsenal:".length()).toLowerCase(Locale.ROOT);
             ItemStack customStack = plugin.getItemCatalog().createByKey(custom, null, null);
-            return customStack != null ? new RecipeChoice.ExactChoice(customStack) : null;
+            return customStack != null ? createExactChoice(customStack) : null;
         }
         if (norm.startsWith("minecraft:")) {
             norm = norm.substring("minecraft:".length());
         }
         Material mat = Material.matchMaterial(norm.toUpperCase(Locale.ROOT));
         return mat != null ? new RecipeChoice.MaterialChoice(mat) : null;
+    }
+
+    /**
+     * Cross-version {@link RecipeChoice.ExactChoice} factory: uses Paper 26.x {@code RecipeChoice.exactChoice(List)}
+     * when available and falls back to the 1.21.4 constructor otherwise.
+     */
+    private static RecipeChoice createExactChoice(ItemStack stack) {
+        if (MODERN_EXACT_CHOICE_METHOD != null) {
+            try {
+                Object result = MODERN_EXACT_CHOICE_METHOD.invoke(null, List.of(stack));
+                if (result instanceof RecipeChoice choice) {
+                    return choice;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (LEGACY_EXACT_CHOICE_CTOR != null) {
+            try {
+                return LEGACY_EXACT_CHOICE_CTOR.newInstance(stack);
+            } catch (Throwable ignored) {
+            }
+        }
+        return new RecipeChoice.MaterialChoice(stack.getType());
+    }
+
+    private static Method findModernExactChoiceMethod() {
+        try {
+            return RecipeChoice.class.getMethod("exactChoice", List.class);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Constructor<RecipeChoice.ExactChoice> findLegacyExactChoiceCtor() {
+        try {
+            return RecipeChoice.ExactChoice.class.getConstructor(ItemStack.class);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 }
